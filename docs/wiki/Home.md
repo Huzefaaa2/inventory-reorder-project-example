@@ -13,6 +13,7 @@ At 07:30 UTC a warehouse buyer needs to know which items fall below their reorde
 | [Functional and non-functional requirements](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki/05-Requirements-and-acceptance) | Business rules and measurable service targets |
 | [Delivery, UAT and release](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki/06-Delivery-UAT-and-release) | Evidence, release gates and fallback |
 | [Operations, benefits and change intake](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki/07-Operations-and-benefits) | Incident response, value review and enhancements |
+| [Roadmap and delivery stages](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki/08-Roadmap-and-delivery-stages) | Dated epics, gates and a five-stage board walkthrough |
 
 ## Use these pages on another project
 
