@@ -1,5 +1,7 @@
 # Inventory reorder exceptions
 
+[Download the GitHub Projects field guide for data teams (PDF)](./docs/GitHub_Projects_Field_Guide_for_Data_Teams.pdf?raw=true)
+
 A buyer needs a morning list of warehouse items below their reorder point. Follow a five-unit shortage from source data to the analyst’s list, the release gate and the support runbook.
 
 [Open the GitHub Project](https://github.com/users/Huzefaaa2/projects/4) · [Open the roadmap](https://github.com/users/Huzefaaa2/projects/4/views/4) · [Read the team playbook](docs/project-playbook.md) · [Open the reusable Wiki](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki)

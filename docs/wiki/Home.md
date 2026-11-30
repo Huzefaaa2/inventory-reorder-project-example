@@ -1,5 +1,7 @@
 # Morning reorder review
 
+**New to GitHub Projects?** [Download the seven-page field guide for data teams (PDF)](https://github.com/Huzefaaa2/inventory-reorder-project-example/raw/refs/heads/main/docs/GitHub_Projects_Field_Guide_for_Data_Teams.pdf). Follow the inventory example from the first request to its board, roadmap and support runbook.
+
 At 07:30 UTC a warehouse buyer needs to know which items fall below their reorder point. This fictional pilot follows that request from the buying desk to a supported data product. The product recommends a review. A buyer decides whether to order.
 
 **Try one number.** For 12 units on hand, 4 reserved, 2 eligible inbound and a reorder point of 15, the list should show a **5-unit gap**. Trace that number from the source contract to UAT and the recovery check.
