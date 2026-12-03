@@ -1,59 +1,66 @@
-"""Run with Python 3.8+; all rows are fictional and SQLite runs in memory."""
+"""Run the SQL walkthrough with Python 3.8+ and the standard library."""
+from pathlib import Path
 import sqlite3
 
-db = sqlite3.connect(":memory:")
-db.executescript("""
-CREATE TABLE stock(day TEXT, wh TEXT, sku TEXT, on_hand INTEGER, reserved INTEGER,
-                   PRIMARY KEY(day, wh, sku));
-CREATE TABLE policy(day TEXT, wh TEXT, sku TEXT, point INTEGER,
-                    PRIMARY KEY(day, wh, sku));
-CREATE TABLE po(day TEXT, line_id TEXT, wh TEXT, sku TEXT, state TEXT, due TEXT,
-                remaining INTEGER, PRIMARY KEY(day, line_id));
-INSERT INTO stock VALUES ('2026-11-30','WH1','A',12,4), ('2026-11-30','WH1','B',15,0),
-                         ('2026-11-30','WH1','C',2,5);
-INSERT INTO policy VALUES ('2026-11-30','WH1','A',15), ('2026-11-30','WH1','B',15),
-                          ('2026-11-30','WH1','C',10);
-INSERT INTO po VALUES
- ('2026-11-30','1','WH1','A','open','2026-11-30',1),
- ('2026-11-30','2','WH1','A','open','2026-12-02',1),
- ('2026-11-30','3','WH1','A','open','2026-12-03',40),
- ('2026-11-30','4','WH1','A','closed','2026-12-01',50),
- ('2026-11-30','5','WH1','A','open','2026-11-29',60);
-CREATE VIEW balances AS
- WITH inbound AS (
-   SELECT day, wh, sku, SUM(remaining) AS units FROM po
-   WHERE state='open' AND remaining>0 AND due BETWEEN day AND date(day,'+2 day')
-   GROUP BY day, wh, sku
- )
- SELECT s.day, s.wh, s.sku, p.point, COALESCE(i.units,0) AS inbound,
-        s.on_hand-s.reserved+COALESCE(i.units,0) AS available
- FROM stock s JOIN policy p USING(day,wh,sku) LEFT JOIN inbound i USING(day,wh,sku);
-""")
+SQL = Path(__file__).resolve().parents[1] / "sql"
 
-def shortlist():
-    missing = db.execute("""
-      SELECT 1 FROM stock s LEFT JOIN policy p USING(day,wh,sku)
-      WHERE p.sku IS NULL LIMIT 1
-    """).fetchone()
-    if missing:
-        raise ValueError("Missing policy")
-    return db.execute("""
-        SELECT sku, inbound, available, point-available AS gap FROM balances
-        WHERE available<point ORDER BY gap DESC, sku
-    """).fetchall()
 
-expected = [('C', 0, -3, 13), ('A', 2, 10, 5)]
-assert shortlist() == expected
-# Both units arriving on day +2 still qualify, exactly as in the task brief.
-db.execute("UPDATE po SET due='2026-12-02' WHERE line_id='1'")
-assert shortlist() == expected
-assert db.execute("SELECT COUNT(*) FROM balances").fetchone()[0] == 3
-assert db.execute("SELECT available=point FROM balances WHERE sku='B'").fetchone()[0] == 1
-db.execute("DELETE FROM policy WHERE sku='B'")
-try:
-    shortlist()
-except ValueError as exc:
-    assert str(exc) == "Missing policy"
-else:
-    raise AssertionError("Missing policy passed")
-print("PASS: C gap 13, A gap 5, B at threshold excluded. Cutoff, join grain and missing-policy checks passed.")
+def query(path):
+    return (SQL / path).read_text(encoding="utf-8")
+
+
+def check_sources(db):
+    violation = db.execute("SELECT problem FROM source_violations LIMIT 1").fetchone()
+    if violation:
+        raise ValueError(violation[0])
+
+
+def show_report(db, path):
+    rows = db.execute(query(path))
+    print(" | ".join(column[0] for column in rows.description))
+    for row in rows:
+        print(" | ".join(map(str, row)))
+
+
+def run(db):
+    for path in (
+        "schema/create_tables.sql",
+        "seeds/sample_inventory.sql",
+        "transformations/daily_reorder.sql",
+        "quality/source_checks.sql",
+    ):
+        db.executescript(query(path))
+
+    shortlist = query("reports/reorder_shortlist.sql")
+    summary = query("reports/warehouse_summary.sql")
+    expected = [
+        ("2026-11-30", "WH1", "C", 2, 5, 0, -3, 10, 13),
+        ("2026-11-30", "WH1", "A", 12, 4, 2, 10, 15, 5),
+    ]
+    check_sources(db)
+    assert db.execute(shortlist).fetchall() == expected
+    assert db.execute(summary).fetchall() == [("2026-11-30", "WH1", 3, 2)]
+    assert db.execute(
+        "SELECT available = reorder_point FROM daily_reorder_snapshot WHERE sku = 'B'"
+    ).fetchone() == (1,)
+    show_report(db, "reports/reorder_shortlist.sql")
+    print()
+    show_report(db, "reports/warehouse_summary.sql")
+
+    # Both inbound units still qualify when both lines fall on the last eligible day.
+    db.execute("UPDATE po_lines SET due_date = '2026-12-02' WHERE po_line_id = '1'")
+    assert db.execute(shortlist).fetchall() == expected
+
+    db.execute("DELETE FROM policy WHERE sku = 'B'")
+    try:
+        check_sources(db)
+    except ValueError as exc:
+        assert str(exc) == "Missing policy"
+    else:
+        raise AssertionError("Missing policy passed")
+    print("PASS: C gap 13, A gap 5, B at threshold excluded. Cutoff, join grain and missing-policy checks passed.")
+
+
+if __name__ == "__main__":
+    with sqlite3.connect(":memory:") as connection:
+        run(connection)

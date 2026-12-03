@@ -6,6 +6,8 @@ A buyer needs a morning list of warehouse items below their reorder point. Follo
 
 [Open the GitHub Project](https://github.com/users/Huzefaaa2/projects/4) · [Open the roadmap](https://github.com/users/Huzefaaa2/projects/4/views/4) · [Read the team playbook](docs/project-playbook.md) · [Open the reusable Wiki](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki)
 
+[Explore the SQL walkthrough](sql/README.md) to trace eligible inbound orders into a ranked buyer shortlist and a warehouse summary. Each SQL folder has its own guide.
+
 ## Follow one delivery thread
 
 | Work item | What to look for |
