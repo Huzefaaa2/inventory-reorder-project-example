@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "6e82a43ab1a072c15bb5",
+  "position": {
+    "x": 249,
+    "y": 94,
+    "z": 3,
+    "height": 103,
+    "width": 471,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Inventory"
+                    }
+                  },
+                  "Property": "Stocked items"
+                }
+              },
+              "queryRef": "Inventory.Stocked items",
+              "nativeQueryRef": "Stocked items"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

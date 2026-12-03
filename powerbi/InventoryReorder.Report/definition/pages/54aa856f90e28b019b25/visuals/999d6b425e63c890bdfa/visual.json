@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "999d6b425e63c890bdfa",
+  "position": {
+    "x": 734,
+    "y": 94,
+    "z": 4,
+    "height": 103,
+    "width": 471,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Inventory"
+                    }
+                  },
+                  "Property": "Items to review"
+                }
+              },
+              "queryRef": "Inventory.Items to review",
+              "nativeQueryRef": "Items to review"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

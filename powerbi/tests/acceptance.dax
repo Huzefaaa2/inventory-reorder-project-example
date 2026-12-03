@@ -1,0 +1,19 @@
+// Run each EVALUATE block separately in Power BI Desktop DAX query view.
+// Expected: WH1/C gap 13 then WH1/A gap 5. B has no positive shortage.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Item'[Warehouse], 'Item'[SKU],
+    TREATAS({"2026-11-30"}, 'Batch'[Review day]),
+    "Shortage", [Gap], "On hand qty", [On hand], "Reserved qty", [Reserved],
+    "Inbound", [Eligible inbound], "Available qty", [Available], "Point", [Reorder point]
+)
+ORDER BY [Shortage] DESC, 'Item'[SKU]
+
+// Compare a healthy zero, a missing batch, and a stale fallback.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Batch'[Review day],
+    "Status", [Refresh status], "Snapshot", [Snapshot date],
+    "Last load UTC", [Last complete load UTC], "Stocked", [Stocked items], "Review", [Items to review]
+)
+ORDER BY 'Batch'[Review day]

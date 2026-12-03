@@ -8,6 +8,8 @@ A buyer needs a morning list of warehouse items below their reorder point. Follo
 
 [Explore the SQL walkthrough](sql/README.md) to trace eligible inbound orders into a ranked buyer shortlist and a warehouse summary. Each SQL folder has its own guide.
 
+[Open the **Inventory Reorder Power BI example**](powerbi/README.md) to refresh the editable report with fictional CSVs, then [check the expected results](powerbi/tests/README.md).
+
 ## Follow one delivery thread
 
 | Work item | What to look for |

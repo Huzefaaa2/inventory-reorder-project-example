@@ -25,3 +25,5 @@ At 07:30 UTC a warehouse buyer needs to know which items fall below their reorde
 4. For a complete starting set, use the [Markdown source files](https://github.com/Huzefaaa2/inventory-reorder-project-example/tree/main/docs/wiki). The project board is private and opens for invited project members. The public issue list and Wiki are sufficient to follow the walkthrough.
 
 [Open the project board](https://github.com/users/Huzefaaa2/projects/4) · [Browse all work items](https://github.com/Huzefaaa2/inventory-reorder-project-example/issues) · [Read the repository guide](https://github.com/Huzefaaa2/inventory-reorder-project-example#readme)
+
+Explore the [Power BI report handover](https://github.com/Huzefaaa2/inventory-reorder-project-example/wiki/09%E2%80%90Power%E2%80%90BI%E2%80%90report%E2%80%90handover) for a reusable KPI record, the sales and inventory examples, and links to their editable reports and acceptance checks.

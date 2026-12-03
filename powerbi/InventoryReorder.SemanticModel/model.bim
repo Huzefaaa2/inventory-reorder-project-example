@@ -1,0 +1,293 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "tables": [
+      {
+        "name": "Batch",
+        "columns": [
+          {
+            "name": "Review day",
+            "dataType": "string",
+            "sourceColumn": "review_day",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Published day",
+            "dataType": "string",
+            "sourceColumn": "published_day",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Published UTC",
+            "dataType": "string",
+            "sourceColumn": "published_utc",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "State",
+            "dataType": "string",
+            "sourceColumn": "state",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Batch",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Folder = Text.TrimEnd(Text.Trim(DemoDataFolder), {\"/\", \"\\\"}),",
+                "    Source = if Folder = \"\" then #table({\"review_day\", \"published_day\", \"published_utc\", \"state\"}, {}) else",
+                "        Table.PromoteHeaders(Csv.Document(File.Contents(Folder & \"/batches.csv\"),",
+                "            [Delimiter = \",\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),",
+                "    Typed = Table.TransformColumnTypes(Source, {{\"review_day\", type text}, {\"published_day\", type text}, {\"published_utc\", type text}, {\"state\", type text}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Selected review day",
+            "expression": "MAX('Batch'[Review day])",
+            "isHidden": true
+          },
+          {
+            "name": "Selected snapshot",
+            "expression": "VAR DayToRead = [Selected review day]\nRETURN LOOKUPVALUE('Batch'[Published day], 'Batch'[Review day], DayToRead)",
+            "isHidden": true
+          },
+          {
+            "name": "Refresh status",
+            "expression": "VAR DayToRead = [Selected review day]\nVAR State = LOOKUPVALUE('Batch'[State], 'Batch'[Review day], DayToRead)\nRETURN SWITCH(State, \"COMPLETE\", \"Fresh\", \"STALE\", \"Stale | prior snapshot\", \"MISSING\", \"Missing | no published batch\", \"Set data folder and refresh\")"
+          },
+          {
+            "name": "Snapshot date",
+            "expression": "[Selected snapshot]"
+          },
+          {
+            "name": "Last complete load UTC",
+            "expression": "VAR DayToRead = [Selected review day]\nRETURN LOOKUPVALUE('Batch'[Published UTC], 'Batch'[Review day], DayToRead)"
+          }
+        ]
+      },
+      {
+        "name": "Inventory",
+        "columns": [
+          {
+            "name": "Snapshot key",
+            "dataType": "string",
+            "sourceColumn": "as_of",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Warehouse code",
+            "dataType": "string",
+            "sourceColumn": "warehouse_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "SKU code",
+            "dataType": "string",
+            "sourceColumn": "sku",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "On hand units",
+            "dataType": "int64",
+            "sourceColumn": "on_hand",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Reserved units",
+            "dataType": "int64",
+            "sourceColumn": "reserved",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Inbound units",
+            "dataType": "int64",
+            "sourceColumn": "eligible_inbound",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Available units",
+            "dataType": "int64",
+            "sourceColumn": "available",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Policy units",
+            "dataType": "int64",
+            "sourceColumn": "reorder_point",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Gap units",
+            "dataType": "int64",
+            "sourceColumn": "gap",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Item key",
+            "dataType": "string",
+            "sourceColumn": "item_key",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Inventory",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Folder = Text.TrimEnd(Text.Trim(DemoDataFolder), {\"/\", \"\\\"}),",
+                "    Source = if Folder = \"\" then #table({\"as_of\", \"warehouse_id\", \"sku\", \"on_hand\", \"reserved\", \"eligible_inbound\", \"available\", \"reorder_point\", \"gap\"}, {}) else",
+                "        Table.PromoteHeaders(Csv.Document(File.Contents(Folder & \"/daily-inventory.csv\"),",
+                "            [Delimiter = \",\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),",
+                "    Typed = Table.TransformColumnTypes(Source, {{\"as_of\", type text}, {\"warehouse_id\", type text}, {\"sku\", type text}, {\"on_hand\", Int64.Type}, {\"reserved\", Int64.Type}, {\"eligible_inbound\", Int64.Type}, {\"available\", Int64.Type}, {\"reorder_point\", Int64.Type}, {\"gap\", Int64.Type}}, \"en-US\"),",
+                "    WithKey = Table.AddColumn(Typed, \"item_key\", each Text.From(Text.Length([warehouse_id])) & \":\" & [warehouse_id] & [sku], type text)",
+                "in",
+                "    WithKey"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Stocked items",
+            "expression": "VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(COALESCE(COUNTROWS('Inventory'), 0), 'Inventory'[Snapshot key] = Snapshot))",
+            "formatString": "#,0;(#,0);0"
+          },
+          {
+            "name": "Items to review",
+            "expression": "VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(COALESCE(CALCULATE(COUNTROWS('Inventory'), 'Inventory'[Gap units] > 0), 0), 'Inventory'[Snapshot key] = Snapshot))",
+            "formatString": "#,0;(#,0);0"
+          },
+          {
+            "name": "Row gap",
+            "expression": "VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[Gap units]), 'Inventory'[Snapshot key] = Snapshot))",
+            "formatString": "#,0;(#,0);0",
+            "isHidden": true
+          },
+          {
+            "name": "Gap",
+            "expression": "IF(HASONEVALUE('Item'[Item key]) && [Row gap] > 0,\n    VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[Gap units]), 'Inventory'[Snapshot key] = Snapshot)))",
+            "formatString": "#,0;-#,0;0"
+          },
+          {
+            "name": "On hand",
+            "expression": "IF(HASONEVALUE('Item'[Item key]) && [Row gap] > 0,\n    VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[On hand units]), 'Inventory'[Snapshot key] = Snapshot)))",
+            "formatString": "#,0;-#,0;0"
+          },
+          {
+            "name": "Reserved",
+            "expression": "IF(HASONEVALUE('Item'[Item key]) && [Row gap] > 0,\n    VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[Reserved units]), 'Inventory'[Snapshot key] = Snapshot)))",
+            "formatString": "#,0;-#,0;0"
+          },
+          {
+            "name": "Eligible inbound",
+            "expression": "IF(HASONEVALUE('Item'[Item key]) && [Row gap] > 0,\n    VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[Inbound units]), 'Inventory'[Snapshot key] = Snapshot)))",
+            "formatString": "#,0;-#,0;0"
+          },
+          {
+            "name": "Available",
+            "expression": "IF(HASONEVALUE('Item'[Item key]) && [Row gap] > 0,\n    VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[Available units]), 'Inventory'[Snapshot key] = Snapshot)))",
+            "formatString": "#,0;-#,0;0"
+          },
+          {
+            "name": "Reorder point",
+            "expression": "IF(HASONEVALUE('Item'[Item key]) && [Row gap] > 0,\n    VAR Snapshot = [Selected snapshot]\nRETURN IF(NOT ISBLANK(Snapshot) && Snapshot <> \"\",\n    CALCULATE(SUM('Inventory'[Policy units]), 'Inventory'[Snapshot key] = Snapshot)))",
+            "formatString": "#,0;-#,0;0"
+          }
+        ]
+      },
+      {
+        "name": "Item",
+        "columns": [
+          {
+            "name": "Item key",
+            "dataType": "string",
+            "sourceColumn": "item_key",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Warehouse",
+            "dataType": "string",
+            "sourceColumn": "warehouse_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "SKU",
+            "dataType": "string",
+            "sourceColumn": "sku",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Item",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Keys = Table.SelectColumns(Inventory, {\"item_key\", \"warehouse_id\", \"sku\"})",
+                "in",
+                "    Table.Distinct(Keys)"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "5bd47a9f-702a-5460-b7da-d165aff73a67",
+        "fromTable": "Inventory",
+        "fromColumn": "Item key",
+        "toTable": "Item",
+        "toColumn": "Item key"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "DemoDataFolder",
+        "kind": "m",
+        "expression": "\"\" meta [IsParameterQuery = true, Type = \"Text\", IsParameterQueryRequired = false]"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"DemoDataFolder\", \"Batch\", \"Inventory\", \"Item\"]"
+      }
+    ]
+  }
+}
