@@ -1,3 +1,250 @@
+# Power BI CI/CD Architecture
+
+## 1. Overview
+
+This repository implements a standardized Continuous Integration and Continuous Deployment (CI/CD) framework for Power BI reports and semantic models.
+
+The architecture uses:
+
+- **Power BI Desktop** for report and semantic model development
+- **Power BI Project (PBIP)** format for source control
+- **GitHub Enterprise** for version control and collaboration
+- **GitHub Actions** for CI/CD automation
+- **Microsoft fabric-cicd** for automated deployment
+- **Microsoft Fabric / Power BI Workspaces** for environment management
+- **Microsoft Entra ID** for secure authentication
+
+### Objectives
+
+- Standardize Power BI development and deployment.
+- Enable version control for reports and semantic models.
+- Eliminate manual publishing to production.
+- Introduce automated validation and deployment.
+- Support DEV, UAT, and PROD environments.
+- Establish governance through pull requests and approvals.
+- Enable repeatable and auditable deployments.
+
+---
+
+## 2. Architecture
+
+```mermaid
+flowchart TD
+    A["Power BI Desktop<br/>PBIP Project"] --> B["GitHub Repository"]
+
+    B --> C["Feature Branch"]
+    C --> D["Pull Request"]
+
+    D --> E["GitHub Actions - CI"]
+
+    E --> F["Validate PBIP Structure"]
+    F --> G["Validate Semantic Model"]
+    G --> H["Code Review and Approval"]
+
+    H --> I["Merge to Main"]
+
+    I --> J["GitHub Actions - CD"]
+
+    J --> K["Authenticate with Microsoft Entra ID"]
+
+    K --> L["Microsoft fabric-cicd"]
+
+    L --> M["DEV Workspace"]
+
+    M --> N["Automated Validation"]
+
+    N --> O["UAT Approval"]
+
+    O --> P["UAT Workspace"]
+
+    P --> Q["UAT Testing"]
+
+    Q --> R["Production Approval"]
+
+    R --> S["PROD Workspace"]
+
+    style A fill:#E3F2FD,color:#000
+    style B fill:#E8EAF6,color:#000
+    style E fill:#FFF3E0,color:#000
+    style J fill:#FFF3E0,color:#000
+    style L fill:#E1F5FE,color:#000
+    style M fill:#E8F5E9,color:#000
+    style P fill:#FFF9C4,color:#000
+    style S fill:#C8E6C9,color:#000
+```
+
+### Deployment Flow
+
+1. Developers create or modify Power BI reports.
+2. Changes are committed to a GitHub feature branch.
+3. A pull request triggers the CI workflow.
+4. Automated validation checks the project.
+5. Reviewers approve the pull request.
+6. Changes are merged into the main branch.
+7. GitHub Actions deploys the approved version to DEV.
+8. Automated validation runs against DEV.
+9. Approved changes are promoted to UAT.
+10. Following UAT sign-off, the same approved revision is deployed to PROD.
+
+---
+
+## 3. Technology Stack
+
+| Component | Technology | Purpose |
+|-----------|------------|---------|
+| Development | Power BI Desktop | Report development |
+| Project Format | PBIP | Source-controlled Power BI artifacts |
+| Version Control | GitHub Enterprise | Repository management |
+| CI/CD | GitHub Actions | Workflow automation |
+| Deployment | Microsoft fabric-cicd | Deploy reports and semantic models |
+| Authentication | Microsoft Entra ID | Secure deployment authentication |
+| DEV | Power BI Workspace | Development validation |
+| UAT | Power BI Workspace | Business acceptance testing |
+| PROD | Power BI Workspace | Production reporting |
+| Governance | GitHub Branch Protection | Code review and approvals |
+
+---
+
+## 4. Repository Structure
+
+Recommended repository organization:
+
+```text
+powerbi-cicd/
+│
+├── reports/
+│   │
+│   ├── sales/
+│   │   ├── SalesAnalytics.pbip
+│   │   ├── SalesAnalytics.Report/
+│   │   └── SalesAnalytics.SemanticModel/
+│   │
+│   ├── manufacturing/
+│   │   ├── ManufacturingAnalytics.pbip
+│   │   ├── ManufacturingAnalytics.Report/
+│   │   └── ManufacturingAnalytics.SemanticModel/
+│   │
+│   └── finance/
+│       ├── FinanceAnalytics.pbip
+│       ├── FinanceAnalytics.Report/
+│       └── FinanceAnalytics.SemanticModel/
+│
+├── deployment/
+│   ├── deploy.py
+│   └── config/
+│       ├── dev.json
+│       ├── uat.json
+│       └── prod.json
+│
+├── tests/
+│   ├── validate_pbip.py
+│   └── validate_model.py
+│
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── cd.yml
+│
+├── .gitignore
+│
+└── README.md
+```
+
+**Note:** This is a proposed repository structure. Deployment scripts, validation scripts, and workflows must be implemented and tested before the repository is operational.
+
+---
+
+## 5. Branching Strategy
+
+The repository follows a feature-branch development model.
+
+| Branch | Purpose | Deployment |
+|--------|---------|------------|
+| `feature/*` | Individual development | No automatic shared deployment |
+| `main` | Approved source code | DEV |
+| Release revision | Approved commit or release tag | UAT and PROD |
+
+### Development Workflow
+
+```mermaid
+gitGraph
+    commit id: "Initial Version"
+    branch feature/sales-report
+    checkout feature/sales-report
+    commit id: "Develop Report"
+    commit id: "Update Semantic Model"
+    checkout main
+    merge feature/sales-report id: "Approved PR"
+    commit id: "Deploy to DEV"
+    commit id: "Release Candidate"
+    commit id: "Deploy to PROD"
+```
+
+### Branch Protection
+
+The `main` branch should enforce:
+
+- Pull requests for all changes.
+- At least one reviewer approval.
+- Successful CI validation.
+- No direct commits.
+- Resolution of review comments.
+- Restricted permissions for merging.
+
+---
+
+## 6. Continuous Integration (CI)
+
+### Trigger
+
+CI runs when:
+
+- A pull request is created.
+- A pull request is updated.
+- Changes are pushed to designated development branches.
+
+### Validation Activities
+
+| Validation | Description |
+|------------|-------------|
+| Project Structure | Verify PBIP project structure |
+| File Validation | Validate supported project definitions |
+| Semantic Model | Check model definitions and metadata |
+| Naming Standards | Validate naming conventions |
+| Security Checks | Detect accidentally committed credentials |
+| Quality Checks | Run configured model and report quality rules |
+
+### Expected Outcome
+
+Only changes passing the required automated checks and code review can be merged into `main`.
+
+**Important:** These checks require appropriate validation scripts or tools. GitHub Actions does not automatically validate Power BI semantic models or report behavior.
+
+---
+
+## 7. Continuous Deployment (CD)
+
+### Deployment Stages
+
+#### Stage 1: DEV
+
+**Trigger:** Successful merge to `main`.
+
+Activities:
+
+1. Authenticate with Microsoft Entra ID.
+2. Identify the approved repository revision.
+3. Load DEV environment configuration.
+4. Deploy PBIP artifacts using `fabric-cicd`.
+5. Validate deployed reports and semantic models.
+6. Record deployment results.
+
+#### Stage 2: UAT
+
+**Trigger:** Successful DEV validation and required approval
+
+
+
 # Inventory reorder exceptions
 
 [Download the GitHub Projects field guide for data teams (PDF)](./docs/GitHub_Projects_Field_Guide_for_Data_Teams.pdf?raw=true)
